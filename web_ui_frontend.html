@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-TCP over UDP — داشبورد تعاملی</title>
+  <style>
+    :root {
+      --bg-base: #060a14;
+      --bg-elevated: rgba(15, 23, 42, 0.64);
+      --bg-elevated-strong: rgba(15, 23, 42, 0.86);
+      --bg-terminal: rgba(4, 8, 18, 0.88);
+      --border-glass: rgba(148, 163, 184, 0.16);
+      --border-glass-hover: rgba(56, 189, 248, 0.35);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-blue: #3b82f6;
+      --accent-indigo: #818cf8;
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #c084fc;
+      --accent-pink: #f472b6;
+      --shadow-glass: 0 16px 40px rgba(2, 6, 23, 0.55);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Vazirmatn", "Vazir", "IRANSans", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 75% 55% at 12% 8%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 88% 12%, rgba(129, 140, 248, 0.13), transparent 58%),
+        radial-gradient(ellipse 70% 55% at 50% 95%, rgba(16, 185, 129, 0.08), transparent 60%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono, .ltr {
+      font-family: var(--font-mono);
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .ltr-inline {
+      direction: ltr;
+      unicode-bidi: embed;
+      display: inline-block;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    .app-shell {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass-card {
+      background: var(--bg-elevated);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-glass);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-title svg {
+      width: 19px;
+      height: 19px;
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    .section-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Buttons */
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.16s ease;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(148, 163, 184, 0.42);
+      background: rgba(51, 65, 85, 0.82);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.77rem;
+      border-radius: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.9), rgba(59, 130, 246, 0.9));
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(37, 99, 235, 0.95));
+      border-color: rgba(125, 211, 252, 0.8);
+    }
+
+    .btn-success {
+      background: rgba(22, 163, 74, 0.22);
+      border-color: rgba(34, 197, 94, 0.42);
+      color: #86efac;
+    }
+    .btn-success:hover:not(:disabled) {
+      background: rgba(22, 163, 74, 0.36);
+      border-color: rgba(74, 222, 128, 0.7);
+    }
+
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(220, 38, 38, 0.34);
+      border-color: rgba(248, 113, 113, 0.7);
+    }
+
+    .btn-amber {
+      background: rgba(217, 119, 6, 0.22);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(217, 119, 6, 0.35);
+      border-color: rgba(251, 191, 36, 0.75);
+    }
+
+    .btn-purple {
+      background: rgba(147, 51, 234, 0.22);
+      border-color: rgba(192, 132, 252, 0.42);
+      color: #e9d5ff;
+    }
+    .btn-purple:hover:not(:disabled) {
+      background: rgba(147, 51, 234, 0.36);
+      border-color: rgba(216, 180, 254, 0.72);
+    }
+
+    /* Top Status Bar */
+    .topbar {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      display: grid;
+      place-items: center;
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #f8fafc;
+    }
+
+    .brand-sub {
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-green {
+      background: var(--accent-green);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+    }
+    .dot-red {
+      background: var(--accent-red);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
+    }
+    .dot-amber {
+      background: var(--accent-amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 12px;
+    }
+
+    .process-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 14, 28, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .process-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .proc-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #f8fafc;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-ok {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .badge-err {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fcd34d;
+    }
+    .badge-info {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+    }
+    .badge-neutral {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+    }
+
+    .process-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Presets & Builder */
+    .control-panel {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      text-align: right;
+      color: var(--text-primary);
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .preset-btn.preset-b1 {
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(120, 53, 15, 0.2);
+    }
+    .preset-btn.preset-b1:hover:not(:disabled) {
+      border-color: rgba(251, 191, 36, 0.72);
+      background: rgba(146, 64, 14, 0.32);
+    }
+
+    .preset-btn.preset-bonus {
+      border-color: rgba(192, 132, 252, 0.34);
+      background: rgba(88, 28, 135, 0.18);
+    }
+    .preset-btn.preset-bonus:hover:not(:disabled) {
+      border-color: rgba(216, 180, 254, 0.7);
+      background: rgba(107, 33, 168, 0.28);
+    }
+
+    .preset-label {
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .preset-cmd {
+      font-family: var(--font-mono);
+      direction: ltr;
+      font-size: 0.71rem;
+      color: var(--accent-cyan);
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .builder-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 14, 28, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field input,
+    .field select,
+    .cli-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+      font-size: 0.84rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .cli-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .cli-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cli-input-wrap {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .cli-prompt {
+      position: absolute;
+      left: 12px;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.86rem;
+      pointer-events: none;
+    }
+
+    .cli-input {
+      font-family: var(--font-mono);
+      direction: ltr;
+      padding: 10px 14px 10px 30px;
+      font-size: 0.88rem;
+      background: rgba(4, 8, 18, 0.85);
+    }
+
+    /* KPI Result Cards */
+    .kpi-section {
+      padding: 18px 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 14, 28, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 84px;
+      justify-content: space-between;
+    }
+
+    .kpi-label {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      direction: ltr;
+      text-align: left;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      word-break: break-word;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      direction: ltr;
+      text-align: left;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+
+    .kpi-ok {
+      color: #4ade80;
+    }
+    .kpi-err {
+      color: #f87171;
+    }
+    .kpi-amber {
+      color: #fbbf24;
+    }
+    .kpi-cyan {
+      color: #38bdf8;
+    }
+
+    .raw-block-wrap {
+      margin-top: 12px;
+    }
+
+    .raw-block-toggle {
+      font-size: 0.78rem;
+      color: var(--accent-cyan);
+      background: transparent;
+      padding: 4px 0;
+    }
+
+    .raw-block-pre {
+      margin: 8px 0 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg-terminal);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      direction: ltr;
+      text-align: left;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Dual Consoles */
+    .consoles-section {
+      padding: 18px 20px;
+    }
+
+    .console-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .toggle-label input {
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .consoles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .terminal-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-md);
+      background: var(--bg-terminal);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+
+    .terminal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      direction: ltr;
+    }
+
+    .terminal-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .t-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .t-dot-r { background: #ef4444; }
+    .t-dot-y { background: #f59e0b; }
+    .t-dot-g { background: #22c55e; }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .terminal-count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .terminal-body {
+      height: 360px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.55;
+      direction: ltr;
+      text-align: left;
+      color: #cbd5e1;
+    }
+
+    .log-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 12px 4px;
+    }
+
+    .log-line {
+      display: flex;
+      gap: 8px;
+      padding: 1.5px 4px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-line:hover {
+      background: rgba(148, 163, 184, 0.07);
+    }
+
+    .log-ts {
+      color: #475569;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .log-text {
+      flex: 1;
+    }
+
+    /* Syntax-highlighted log tags */
+    .tag {
+      font-weight: 700;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .tag-conn { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+    .tag-loss { color: #f87171; background: rgba(239, 68, 68, 0.15); }
+    .tag-corrupt { color: #fb923c; background: rgba(251, 146, 60, 0.16); }
+    .tag-reorder { color: #c084fc; background: rgba(192, 132, 252, 0.16); }
+    .tag-timeout { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+    .tag-retransmit { color: #f472b6; background: rgba(244, 114, 182, 0.16); }
+    .tag-fastrtx { color: #2dd4bf; background: rgba(45, 212, 191, 0.16); }
+    .tag-flow { color: #818cf8; background: rgba(129, 140, 248, 0.18); }
+    .tag-cksum { color: #fca5a5; background: rgba(220, 38, 38, 0.22); }
+    .tag-ooo { color: #e879f9; background: rgba(232, 121, 249, 0.16); }
+    .tag-ack { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
+    .tag-default { color: #cbd5e1; background: rgba(148, 163, 184, 0.14); }
+
+    /* Charts & History */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 18px;
+    }
+
+    .charts-card,
+    .history-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 6px 13px;
+      border-radius: 9px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+    }
+
+    .chart-stage {
+      min-height: 300px;
+      border-radius: var(--radius-md);
+      background: rgba(4, 8, 18, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .chart-stage img {
+      max-width: 100%;
+      max-height: 430px;
+      border-radius: 8px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .chart-empty {
+      text-align: center;
+      color: var(--text-secondary);
+      padding: 28px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(9, 14, 28, 0.55);
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-align: right;
+      padding: 10px 11px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 9px 11px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cmd-chip {
+      font-family: var(--font-mono);
+      direction: ltr;
+      display: inline-block;
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
+      color: var(--accent-cyan);
+      cursor: pointer;
+    }
+    .cmd-chip:hover {
+      text-decoration: underline;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+    }
+
+    .toast {
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f8fafc;
+      font-size: 0.82rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      animation: fadeSlide 0.2s ease;
+    }
+    .toast-ok { border-color: rgba(34, 197, 94, 0.55); }
+    .toast-err { border-color: rgba(239, 68, 68, 0.6); }
+    .toast-warn { border-color: rgba(245, 158, 11, 0.6); }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .consoles-grid {
+        grid-template-columns: 1fr;
+      }
+      .process-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 12px 12px 28px;
+      }
+      .terminal-body {
+        height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- 1. Top Status Bar -->
+    <header class="glass-card topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="M12 5l7 7-7 7"></path>
+              <circle cx="5" cy="12" r="2" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <div>
+            <h1>Mini-TCP over UDP — داشبورد تعاملی</h1>
+            <div class="brand-sub">
+              <span>کنترل بلادرنگ انتقال فایل، کنترل ازدحام (Reno / Tahoe)، کنترل جریان و تحلیل لاگ‌ها</span>
+              <span class="conn-pill" id="apiConnPill">
+                <span class="dot dot-amber" id="apiConnDot"></span>
+                <span id="apiConnText">در حال اتصال به سرور...</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="process-grid">
+        <!-- Receiver Pill -->
+        <div class="process-pill">
+          <div class="process-meta">
+            <span class="dot dot-red" id="recvDot"></span>
+            <span class="proc-title">گیرنده (<span class="mono">receiver.py</span>)</span>
+            <span class="badge badge-info mono">Port 9000</span>
+            <span class="badge badge-err" id="recvStatusBadge">Offline</span>
+            <span class="badge badge-neutral mono" id="recvPidBadge">PID: -</span>
+            <span class="badge badge-neutral" id="recvModeBadge">عادی</span>
+            <span class="badge badge-neutral mono" id="recvBufBadge" title="اندازه بافر و تأخیر خواندن">64000 B / 0 ms</span>
+          </div>
+          <div class="process-actions">
+            <button class="btn btn-sm btn-success" id="btnRecvStart" type="button">شروع</button>
+            <button class="btn btn-sm btn-danger" id="btnRecvStop" type="button">توقف</button>
+            <button class="btn btn-sm" id="btnRecvRestart" type="button">راه‌اندازی مجدد</button>
+            <button class="btn btn-sm btn-amber" id="btnRecvSlow" type="button">حالت کند B1: خاموش</button>
+          </div>
+        </div>
+
+        <!-- Sender Pill -->
+        <div class="process-pill">
+          <div class="process-meta">
+            <span class="dot dot-red" id="sendDot"></span>
+            <span class="proc-title">فرستنده (<span class="mono">sender.py</span>)</span>
+            <span class="badge badge-err" id="sendStatusBadge">Offline</span>
+            <span class="badge badge-neutral mono" id="sendPidBadge">PID: -</span>
+          </div>
+          <div class="process-actions">
+            <button class="btn btn-sm" id="btnSendRestart" type="button">راه‌اندازی مجدد فرستنده</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Test Presets & Custom Command Builder -->
+    <section class="glass-card control-panel">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            تست‌های آماده (Acceptance &amp; Bonus) و سازنده فرمان سفارشی
+          </h2>
+          <div class="section-subtitle">با کلیک روی هر سناریو، فرمان مربوطه بلافاصله در فرستنده اجرا می‌شود.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-amber" id="btnB1Demo" type="button">
+            اجرای دمو B1 (Slow Reader)
+          </button>
+          <button class="btn btn-sm" id="btnB1SlowOff" type="button">
+            خاموش کردن Slow Reader (<span class="mono">slow off</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="presets-grid" id="presetsGrid">
+        <button class="preset-btn" data-cmd="send sample.bin raw 0.1 0 0 0" type="button">
+          <span class="preset-label"><span>T1 — UDP خام (۱۰٪ افت)</span></span>
+          <span class="preset-cmd">send sample.bin raw 0.1 0 0 0</span>
+        </button>
+        <button class="preset-btn" data-cmd="send sample.bin gbn 0 0 0 0" type="button">
+          <span class="preset-label"><span>T2 — GBN بدون خطا</span></span>
+          <span class="preset-cmd">send sample.bin gbn 0 0 0 0</span>
+        </button>
+        <button class="preset-btn" data-cmd="send sample.bin stop_and_wait 0.1 0 10 0" type="button">
+          <span class="preset-label"><span>T3 — Stop&amp;Wait با افت</span></span>
+          <span class="preset-cmd">send sample.bin stop_and_wait 0.1 0 10 0</span>
+        </button>
+        <button class="preset-btn" data-cmd="send sample.bin stop_and_wait 0 0.1 10 0" type="button">
+          <span class="preset-label"><span>T4 — Stop&amp;Wait با خرابی</span></span>
+          <span class="preset-cmd">send sample.bin stop_and_wait 0 0.1 10 0</span>
+        </button>
+        <button class="preset-btn" data-cmd="send sample.bin gbn 0.05 0 20 0" type="button">
+          <span class="preset-label"><span>T5 — GBN پایپ‌لاین</span></span>
+          <span class="preset-cmd">send sample.bin gbn 0.05 0 20 0</span>
+        </button>
+        <button class="preset-btn" data-cmd="send sample.bin gbn 0 0 10 0.1" type="button">
+          <span class="preset-label"><span>T6 — GBN جابه‌جایی بسته</span></span>
+          <span class="preset-cmd">send sample.bin gbn 0 0 10 0.1</span>
+        </button>
+        <button class="preset-btn" data-cmd="send sample.bin gbn 0.05 0 15 0" type="button">
+          <span class="preset-label"><span>T7 — GBN ارسال مجدد سریع</span></span>
+          <span class="preset-cmd">send sample.bin gbn 0.05 0 15 0</span>
+        </button>
+        <button class="preset-btn" data-cmd="plot" type="button">
+          <span class="preset-label"><span>T8 — رسم نمودار cwnd</span></span>
+          <span class="preset-cmd">plot</span>
+        </button>
+        <button class="preset-btn" data-cmd="send missing.bin gbn 0 0 0 0" type="button">
+          <span class="preset-label"><span>T10 — فایل ناموجود</span></span>
+          <span class="preset-cmd">send missing.bin gbn 0 0 0 0</span>
+        </button>
+        <button class="preset-btn preset-bonus" data-cmd="send sample.bin sr 0.05 0 20 0" type="button">
+          <span class="preset-label"><span>B2 — Selective Repeat</span></span>
+          <span class="preset-cmd">send sample.bin sr 0.05 0 20 0</span>
+        </button>
+        <button class="preset-btn preset-bonus" data-cmd="compare_cc sample.bin 0.03 20" type="button">
+          <span class="preset-label"><span>B3 — مقایسه Tahoe و Reno</span></span>
+          <span class="preset-cmd">compare_cc sample.bin 0.03 20</span>
+        </button>
+      </div>
+
+      <div class="builder-box">
+        <div class="form-grid">
+          <div class="field">
+            <label for="fileSelect">فایل ورودی (<span class="mono">file</span>)</label>
+            <select id="fileSelect" class="mono">
+              <option value="sample.bin">sample.bin</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="modeSelect">حالت پروتکل (<span class="mono">mode</span>)</label>
+            <select id="modeSelect" class="mono">
+              <option value="gbn">gbn</option>
+              <option value="stop_and_wait">stop_and_wait</option>
+              <option value="sr">sr</option>
+              <option value="raw">raw</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lossInput">احتمال افت (<span class="mono">loss 0..1</span>)</label>
+            <input id="lossInput" class="mono" type="number" min="0" max="1" step="0.01" value="0.05" />
+          </div>
+          <div class="field">
+            <label for="corruptInput">احتمال خرابی (<span class="mono">corrupt 0..1</span>)</label>
+            <input id="corruptInput" class="mono" type="number" min="0" max="1" step="0.01" value="0" />
+          </div>
+          <div class="field">
+            <label for="delayInput">تأخیر کانال (<span class="mono">delay_ms &gt;= 0</span>)</label>
+            <input id="delayInput" class="mono" type="number" min="0" step="1" value="20" />
+          </div>
+          <div class="field">
+            <label for="reorderInput">جابه‌جایی (<span class="mono">reorder 0..1</span>)</label>
+            <input id="reorderInput" class="mono" type="number" min="0" max="1" step="0.01" value="0" />
+          </div>
+        </div>
+
+        <form class="cli-row" id="cmdForm">
+          <div class="cli-input-wrap">
+            <span class="cli-prompt">&gt;</span>
+            <input
+              id="cliInput"
+              class="cli-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="send sample.bin gbn 0.05 0 20 0  |  plot  |  compare_cc sample.bin 0.03 20"
+              value="send sample.bin gbn 0.05 0 20 0"
+            />
+          </div>
+          <button class="btn btn-primary" id="btnRunCmd" type="submit">
+            <span class="spinner" id="runSpinner" style="display:none;"></span>
+            <span id="btnRunText">اجرای فرمان</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. KPI Result Cards -->
+    <section class="glass-card kpi-section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"></path>
+            <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path>
+          </svg>
+          نتایج آخرین انتقال (KPIs)
+        </h2>
+        <span class="section-subtitle mono" id="kpiFileLabel">File: -</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">حالت اجرا (<span class="mono">Mode</span>)</span>
+          <span class="kpi-value kpi-cyan" id="kpiMode">-</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">وضعیت (<span class="mono">Status</span>)</span>
+          <span class="kpi-value" id="kpiStatus">-</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">یکپارچگی فایل (<span class="mono">Integrity</span>)</span>
+          <span class="kpi-value" id="kpiIntegrity">-</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">بسته‌های ارسالی (<span class="mono">Packets Sent</span>)</span>
+          <span class="kpi-value" id="kpiPackets">-</span>
+          <span class="kpi-sub" id="kpiPacketsSub">Retransmissions / FastRtx / Timeouts</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">زمان تکمیل (<span class="mono">Completion Time</span>)</span>
+          <span class="kpi-value" id="kpiTime">-</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">نرخ گذردهی و کارآمد (<span class="mono">Throughput / Goodput</span>)</span>
+          <span class="kpi-value" id="kpiThroughput">-</span>
+          <span class="kpi-sub" id="kpiGoodput">Goodput: -</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">تخمین نهایی RTT و RTO</span>
+          <span class="kpi-value" id="kpiEstRtt">-</span>
+          <span class="kpi-sub" id="kpiRto">Final RTO: -</span>
+        </div>
+      </div>
+
+      <div class="raw-block-wrap" id="rawBlockWrap" style="display:none;">
+        <button class="raw-block-toggle" id="btnToggleRaw" type="button">نمایش خروجی خام نتیجه (Result Block)</button>
+        <pre class="raw-block-pre" id="rawBlockPre" style="display:none;"></pre>
+      </div>
+    </section>
+
+    <!-- 4. Dual Live Consoles -->
+    <section class="glass-card consoles-section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            کنسول زنده گیرنده و فرستنده
+          </h2>
+          <div class="section-subtitle">جریان افزایشی لاگ‌ها با هایلایت برچسب‌های پروتکلی و بدون پرش صفحه</div>
+        </div>
+        <div class="console-controls">
+          <label class="toggle-label">
+            <input type="checkbox" id="autoScrollChk" checked />
+            <span>اسکرول خودکار</span>
+          </label>
+          <button class="btn btn-sm btn-danger" id="btnClearLogs" type="button">پاک کردن لاگ‌ها</button>
+        </div>
+      </div>
+
+      <div class="consoles-grid">
+        <div class="terminal-card">
+          <div class="terminal-head">
+            <div class="terminal-dots">
+              <span class="t-dot t-dot-r"></span>
+              <span class="t-dot t-dot-y"></span>
+              <span class="t-dot t-dot-g"></span>
+              <span class="terminal-title" style="margin-left:8px;">Terminal 1 — receiver.py</span>
+            </div>
+            <span class="terminal-count" id="recvLogCount">0 lines</span>
+          </div>
+          <div class="terminal-body" id="recvTerminal">
+            <div class="log-empty">Waiting for receiver.py logs...</div>
+          </div>
+        </div>
+
+        <div class="terminal-card">
+          <div class="terminal-head">
+            <div class="terminal-dots">
+              <span class="t-dot t-dot-r"></span>
+              <span class="t-dot t-dot-y"></span>
+              <span class="t-dot t-dot-g"></span>
+              <span class="terminal-title" style="margin-left:8px;">Terminal 2 — sender.py</span>
+            </div>
+            <span class="terminal-count" id="sendLogCount">0 lines</span>
+          </div>
+          <div class="terminal-body" id="sendTerminal">
+            <div class="log-empty">Waiting for sender.py logs...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Charts & Transfer History -->
+    <section class="bottom-grid">
+      <!-- Charts Viewer -->
+      <div class="glass-card charts-card">
+        <div class="section-header" style="margin-bottom:0;">
+          <h2 class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            نمودارهای کنترل ازدحام
+          </h2>
+          <div class="tabs-bar">
+            <button class="tab-btn active" id="tabCwnd" data-tab="cwnd" type="button">
+              <span>نمودار <span class="mono">cwnd</span></span>
+            </button>
+            <button class="tab-btn" id="tabCompare" data-tab="compare" type="button">
+              <span>مقایسه <span class="mono">Tahoe vs Reno</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-stage" id="chartStageCwnd">
+          <img id="imgCwnd" alt="cwnd_plot.png" style="display:none;" />
+          <div class="chart-empty" id="emptyCwnd">
+            <div>فایل <span class="mono">cwnd_plot.png</span> هنوز تولید نشده است.</div>
+            <button class="btn btn-sm btn-primary preset-quick" data-cmd="plot" type="button">تولید نمودار (اجرای <span class="mono">plot</span>)</button>
+          </div>
+        </div>
+
+        <div class="chart-stage" id="chartStageCompare" style="display:none;">
+          <img id="imgCompare" alt="tahoe_vs_reno.png" style="display:none;" />
+          <div class="chart-empty" id="emptyCompare">
+            <div>فایل <span class="mono">tahoe_vs_reno.png</span> هنوز تولید نشده است.</div>
+            <button class="btn btn-sm btn-purple preset-quick" data-cmd="compare_cc sample.bin 0.03 20" type="button">اجرای مقایسه <span class="mono">Tahoe vs Reno</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transfer History -->
+      <div class="glass-card history-card">
+        <div class="section-header" style="margin-bottom:0;">
+          <div>
+            <h2 class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              تاریخچه انتقال‌ها
+            </h2>
+          </div>
+          <button class="btn btn-sm" id="btnClearHistory" type="button">پاک کردن تاریخچه</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>زمان</th>
+                <th>فرمان</th>
+                <th>حالت</th>
+                <th>وضعیت</th>
+                <th>بسته‌ها</th>
+                <th>زمان اجرا</th>
+                <th>Throughput</th>
+                <th>Goodput</th>
+                <th>یکپارچگی</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr>
+                <td colspan="10" style="text-align:center; color: var(--text-muted); padding: 26px;">
+                  هنوز انتقالی ثبت نشده است.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const MAX_LOG_LINES = 1500;
+      const POLL_INTERVAL_MS = 400;
+
+      const state = {
+        receiverSince: 0,
+        senderSince: 0,
+        pollInFlight: false,
+        senderBusy: false,
+        receiverRunning: false,
+        receiverSlowMode: false,
+        receiverBufferBytes: 64000,
+        receiverReadDelayMs: 0,
+        lastFilesSignature: "",
+        lastHistorySignature: "",
+        lastRawBlock: "",
+        cwndMtime: null,
+        compareMtime: null,
+        activeChartTab: "cwnd",
+        recvLineCount: 0,
+        sendLineCount: 0
+      };
+
+      const el = {
+        apiConnDot: document.getElementById("apiConnDot"),
+        apiConnText: document.getElementById("apiConnText"),
+
+        recvDot: document.getElementById("recvDot"),
+        recvStatusBadge: document.getElementById("recvStatusBadge"),
+        recvPidBadge: document.getElementById("recvPidBadge"),
+        recvModeBadge: document.getElementById("recvModeBadge"),
+        recvBufBadge: document.getElementById("recvBufBadge"),
+        btnRecvStart: document.getElementById("btnRecvStart"),
+        btnRecvStop: document.getElementById("btnRecvStop"),
+        btnRecvRestart: document.getElementById("btnRecvRestart"),
+        btnRecvSlow: document.getElementById("btnRecvSlow"),
+
+        sendDot: document.getElementById("sendDot"),
+        sendStatusBadge: document.getElementById("sendStatusBadge"),
+        sendPidBadge: document.getElementById("sendPidBadge"),
+        btnSendRestart: document.getElementById("btnSendRestart"),
+
+        btnB1Demo: document.getElementById("btnB1Demo"),
+        btnB1SlowOff: document.getElementById("btnB1SlowOff"),
+
+        fileSelect: document.getElementById("fileSelect"),
+        modeSelect: document.getElementById("modeSelect"),
+        lossInput: document.getElementById("lossInput"),
+        corruptInput: document.getElementById("corruptInput"),
+        delayInput: document.getElementById("delayInput"),
+        reorderInput: document.getElementById("reorderInput"),
+        cliInput: document.getElementById("cliInput"),
+        cmdForm: document.getElementById("cmdForm"),
+        btnRunCmd: document.getElementById("btnRunCmd"),
+        runSpinner: document.getElementById("runSpinner"),
+        btnRunText: document.getElementById("btnRunText"),
+
+        kpiFileLabel: document.getElementById("kpiFileLabel"),
+        kpiMode: document.getElementById("kpiMode"),
+        kpiStatus: document.getElementById("kpiStatus"),
+        kpiIntegrity: document.getElementById("kpiIntegrity"),
+        kpiPackets: document.getElementById("kpiPackets"),
+        kpiPacketsSub: document.getElementById("kpiPacketsSub"),
+        kpiTime: document.getElementById("kpiTime"),
+        kpiThroughput: document.getElementById("kpiThroughput"),
+        kpiGoodput: document.getElementById("kpiGoodput"),
+        kpiEstRtt: document.getElementById("kpiEstRtt"),
+        kpiRto: document.getElementById("kpiRto"),
+        rawBlockWrap: document.getElementById("rawBlockWrap"),
+        btnToggleRaw: document.getElementById("btnToggleRaw"),
+        rawBlockPre: document.getElementById("rawBlockPre"),
+
+        autoScrollChk: document.getElementById("autoScrollChk"),
+        btnClearLogs: document.getElementById("btnClearLogs"),
+        recvTerminal: document.getElementById("recvTerminal"),
+        sendTerminal: document.getElementById("sendTerminal"),
+        recvLogCount: document.getElementById("recvLogCount"),
+        sendLogCount: document.getElementById("sendLogCount"),
+
+        tabCwnd: document.getElementById("tabCwnd"),
+        tabCompare: document.getElementById("tabCompare"),
+        chartStageCwnd: document.getElementById("chartStageCwnd"),
+        chartStageCompare: document.getElementById("chartStageCompare"),
+        imgCwnd: document.getElementById("imgCwnd"),
+        imgCompare: document.getElementById("imgCompare"),
+        emptyCwnd: document.getElementById("emptyCwnd"),
+        emptyCompare: document.getElementById("emptyCompare"),
+
+        historyBody: document.getElementById("historyBody"),
+        btnClearHistory: document.getElementById("btnClearHistory"),
+        toastContainer: document.getElementById("toastContainer")
+      };
+
+      function showToast(message, type) {
+        const toast = document.createElement("div");
+        toast.className = "toast " + (type === "err" ? "toast-err" : type === "warn" ? "toast-warn" : "toast-ok");
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(6px)";
+          toast.style.transition = "all 0.2s ease";
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      async function postJson(url, body) {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body || {})
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_) {
+          data = null;
+        }
+        if (!res.ok) {
+          const msg = (data && (data.error || data.message)) || ("HTTP " + res.status);
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function tagClass(tagName) {
+        switch (tagName) {
+          case "[CONN]": return "tag-conn";
+          case "[LOSS]": return "tag-loss";
+          case "[CORRUPT]": return "tag-corrupt";
+          case "[REORDER]": return "tag-reorder";
+          case "[TIMEOUT]": return "tag-timeout";
+          case "[RETRANSMIT]": return "tag-retransmit";
+          case "[FAST_RTX]": return "tag-fastrtx";
+          case "[FLOW]":
+          case "[FLOW_CFG]": return "tag-flow";
+          case "[CKSUM_ERR]": return "tag-cksum";
+          case "[OUT_OF_ORDER]": return "tag-ooo";
+          case "[ACK]": return "tag-ack";
+          default: return "tag-default";
+        }
+      }
+
+      function formatLogLineHtml(line) {
+        const escaped = escapeHtml(line);
+        return escaped.replace(/\[[A-Z0-9_]+\]/g, function (match) {
+          return '<span class="tag ' + tagClass(match) + '">' + match + "</span>";
+        });
+      }
+
+      function appendLogs(container, countEl, logs, countKey) {
+        if (!Array.isArray(logs) || logs.length === 0) return;
+
+        const emptyNode = container.querySelector(".log-empty");
+        if (emptyNode) {
+          emptyNode.remove();
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < logs.length; i++) {
+          const item = logs[i];
+          const row = document.createElement("div");
+          row.className = "log-line";
+
+          const tsSpan = document.createElement("span");
+          tsSpan.className = "log-ts";
+          tsSpan.textContent = item.ts ? "[" + item.ts + "]" : "";
+
+          const textSpan = document.createElement("span");
+          textSpan.className = "log-text";
+          textSpan.innerHTML = formatLogLineHtml(item.line || "");
+
+          row.appendChild(tsSpan);
+          row.appendChild(textSpan);
+          frag.appendChild(row);
+          state[countKey] += 1;
+        }
+        container.appendChild(frag);
+
+        while (container.childElementCount > MAX_LOG_LINES) {
+          container.removeChild(container.firstElementChild);
+        }
+
+        countEl.textContent = state[countKey] + " lines";
+
+        if (el.autoScrollChk.checked) {
+          container.scrollTop = container.scrollHeight;
+        }
+      }
+
+      function clearTerminalDom(container, countEl, countKey, placeholder) {
+        container.innerHTML = '<div class="log-empty">' + escapeHtml(placeholder) + "</div>";
+        state[countKey] = 0;
+        countEl.textContent = "0 lines";
+      }
+
+      function formatBytes(bytes) {
+        const n = Number(bytes);
+        if (!Number.isFinite(n) || n < 0) return "-";
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KiB";
+        return (n / (1024 * 1024)).toFixed(2) + " MiB";
+      }
+
+      function updateFilesDropdown(files) {
+        if (!Array.isArray(files)) return;
+        const sig = files.map(f => f.name + ":" + f.size).join("|");
+        if (sig === state.lastFilesSignature) return;
+        state.lastFilesSignature = sig;
+
+        const prev = el.fileSelect.value;
+        el.fileSelect.innerHTML = "";
+
+        if (files.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "sample.bin";
+          opt.textContent = "sample.bin";
+          el.fileSelect.appendChild(opt);
+          return;
+        }
+
+        let hasPrev = false;
+        let hasSample = false;
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const opt = document.createElement("option");
+          opt.value = f.name;
+          opt.textContent = f.name + " (" + formatBytes(f.size) + ")";
+          el.fileSelect.appendChild(opt);
+          if (f.name === prev) hasPrev = true;
+          if (f.name === "sample.bin") hasSample = true;
+        }
+
+        if (hasPrev) {
+          el.fileSelect.value = prev;
+        } else if (hasSample) {
+          el.fileSelect.value = "sample.bin";
+        }
+      }
+
+      function updateReceiverUi(recv) {
+        if (!recv) return;
+        state.receiverRunning = !!recv.running;
+        state.receiverSlowMode = !!recv.slow_mode;
+        state.receiverBufferBytes = Number(recv.buffer_bytes || 64000);
+        state.receiverReadDelayMs = Number(recv.read_delay_ms || 0);
+
+        el.recvDot.className = "dot " + (recv.running ? "dot-green" : "dot-red");
+        el.recvStatusBadge.className = "badge " + (recv.running ? "badge-ok" : "badge-err");
+        el.recvStatusBadge.textContent = recv.running ? "Online" : "Offline";
+        el.recvPidBadge.textContent = "PID: " + (recv.pid !== null && recv.pid !== undefined ? recv.pid : "-");
+
+        if (recv.slow_mode) {
+          el.recvModeBadge.className = "badge badge-warn";
+          el.recvModeBadge.textContent = "B1 Slow Reader";
+          el.btnRecvSlow.textContent = "حالت کند B1: روشن";
+        } else {
+          el.recvModeBadge.className = "badge badge-neutral";
+          el.recvModeBadge.textContent = "عادی";
+          el.btnRecvSlow.textContent = "حالت کند B1: خاموش";
+        }
+
+        el.recvBufBadge.textContent = state.receiverBufferBytes + " B / " + state.receiverReadDelayMs + " ms";
+        el.btnRecvStart.disabled = state.receiverRunning;
+        el.btnRecvStop.disabled = !state.receiverRunning;
+        el.btnRecvSlow.disabled = !state.receiverRunning;
+        el.btnB1SlowOff.disabled = !state.receiverRunning;
+      }
+
+      function updateSenderUi(send) {
+        if (!send) return;
+        state.senderBusy = !!send.busy;
+
+        if (!send.running) {
+          el.sendDot.className = "dot dot-red";
+          el.sendStatusBadge.className = "badge badge-err";
+          el.sendStatusBadge.textContent = "Offline";
+        } else if (send.busy) {
+          el.sendDot.className = "dot dot-amber";
+          el.sendStatusBadge.className = "badge badge-warn";
+          el.sendStatusBadge.textContent = "Busy";
+        } else {
+          el.sendDot.className = "dot dot-green";
+          el.sendStatusBadge.className = "badge badge-ok";
+          el.sendStatusBadge.textContent = "Ready";
+        }
+
+        el.sendPidBadge.textContent = "PID: " + (send.pid !== null && send.pid !== undefined ? send.pid : "-");
+
+        el.btnRunCmd.disabled = state.senderBusy;
+        el.runSpinner.style.display = state.senderBusy ? "inline-block" : "none";
+        el.btnRunText.textContent = state.senderBusy ? "در حال اجرا..." : "اجرای فرمان";
+
+        const presetBtns = document.querySelectorAll(".preset-btn, .preset-quick");
+        for (let i = 0; i < presetBtns.length; i++) {
+          presetBtns[i].disabled = state.senderBusy;
+        }
+        el.btnB1Demo.disabled = state.senderBusy;
+      }
+
+      function statusColorClass(status) {
+        if (status === "OK") return "kpi-ok";
+        if (status === "CONNECTION_ERROR" || status === "ERROR") return "kpi-err";
+        if (status === "INVALID_INPUT") return "kpi-amber";
+        return "";
+      }
+
+      function integrityColorClass(integrity) {
+        if (integrity === "MATCH") return "kpi-ok";
+        if (integrity === "MISMATCH") return "kpi-err";
+        return "";
+      }
+
+      function updateKpis(res) {
+        if (!res) return;
+        el.kpiFileLabel.textContent = "File: " + (res.file || "-");
+        el.kpiMode.textContent = res.mode || "-";
+
+        el.kpiStatus.textContent = res.status || "-";
+        el.kpiStatus.className = "kpi-value " + statusColorClass(res.status);
+
+        el.kpiIntegrity.textContent = res.integrity || "-";
+        el.kpiIntegrity.className = "kpi-value " + integrityColorClass(res.integrity);
+
+        const pktRaw = String(res.packets_sent || "-");
+        const pktMatch = pktRaw.match(/^([^\s(]+)\s*\((.+)\)$/);
+        if (pktMatch) {
+          el.kpiPackets.textContent = pktMatch[1];
+          el.kpiPacketsSub.textContent = pktMatch[2];
+        } else {
+          el.kpiPackets.textContent = pktRaw;
+          el.kpiPacketsSub.textContent = "-";
+        }
+
+        el.kpiTime.textContent = res.completion_time || "-";
+        el.kpiThroughput.textContent = res.throughput || "-";
+        el.kpiGoodput.textContent = "Goodput: " + (res.goodput || "-");
+        el.kpiEstRtt.textContent = res.est_rtt || "-";
+        el.kpiRto.textContent = "Final RTO: " + (res.rto || "-");
+
+        if (res.raw_block && res.raw_block !== state.lastRawBlock) {
+          state.lastRawBlock = res.raw_block;
+          el.rawBlockWrap.style.display = "block";
+          el.rawBlockPre.textContent = res.raw_block;
+        }
+      }
+
+      function updateCharts(charts) {
+        if (!charts) return;
+
+        if (charts.cwnd_exists) {
+          el.emptyCwnd.style.display = "none";
+          el.imgCwnd.style.display = "block";
+          if (state.cwndMtime !== charts.cwnd_mtime) {
+            const hadPrev = state.cwndMtime !== null;
+            state.cwndMtime = charts.cwnd_mtime;
+            el.imgCwnd.src = "/api/charts/cwnd?t=" + encodeURIComponent(String(charts.cwnd_mtime || Date.now()));
+            if (hadPrev) {
+              switchChartTab("cwnd");
+            }
+          }
+        } else {
+          state.cwndMtime = null;
+          el.imgCwnd.style.display = "none";
+          el.emptyCwnd.style.display = "flex";
+        }
+
+        if (charts.compare_exists) {
+          el.emptyCompare.style.display = "none";
+          el.imgCompare.style.display = "block";
+          if (state.compareMtime !== charts.compare_mtime) {
+            const hadPrev = state.compareMtime !== null;
+            state.compareMtime = charts.compare_mtime;
+            el.imgCompare.src = "/api/charts/compare?t=" + encodeURIComponent(String(charts.compare_mtime || Date.now()));
+            if (hadPrev) {
+              switchChartTab("compare");
+            }
+          }
+        } else {
+          state.compareMtime = null;
+          el.imgCompare.style.display = "none";
+          el.emptyCompare.style.display = "flex";
+        }
+      }
+
+      function switchChartTab(tab) {
+        state.activeChartTab = tab;
+        if (tab === "cwnd") {
+          el.tabCwnd.classList.add("active");
+          el.tabCompare.classList.remove("active");
+          el.chartStageCwnd.style.display = "flex";
+          el.chartStageCompare.style.display = "none";
+        } else {
+          el.tabCompare.classList.add("active");
+          el.tabCwnd.classList.remove("active");
+          el.chartStageCompare.style.display = "flex";
+          el.chartStageCwnd.style.display = "none";
+        }
+      }
+
+      function statusBadgeHtml(status) {
+        const s = escapeHtml(status || "-");
+        if (status === "OK") return '<span class="badge badge-ok mono">' + s + "</span>";
+        if (status === "CONNECTION_ERROR" || status === "ERROR") return '<span class="badge badge-err mono">' + s + "</span>";
+        if (status === "INVALID_INPUT") return '<span class="badge badge-warn mono">' + s + "</span>";
+        return '<span class="badge badge-neutral mono">' + s + "</span>";
+      }
+
+      function integrityBadgeHtml(integrity) {
+        const val = escapeHtml(integrity || "-");
+        if (integrity === "MATCH") return '<span class="badge badge-ok mono">' + val + "</span>";
+        if (integrity === "MISMATCH") return '<span class="badge badge-err mono">' + val + "</span>";
+        return '<span class="badge badge-neutral mono">' + val + "</span>";
+      }
+
+      function updateHistory(history) {
+        if (!Array.isArray(history)) return;
+        const sig = history.map(h => h.id + ":" + h.status + ":" + h.integrity).join("|");
+        if (sig === state.lastHistorySignature) return;
+        state.lastHistorySignature = sig;
+
+        if (history.length === 0) {
+          el.historyBody.innerHTML =
+            '<tr><td colspan="10" style="text-align:center; color: var(--text-muted); padding: 26px;">هنوز انتقالی ثبت نشده است.</td></tr>';
+          return;
+        }
+
+        const rowsHtml = [];
+        for (let i = history.length - 1; i >= 0; i--) {
+          const item = history[i];
+          const cmd = String(item.command || ("send " + (item.file || "") + " " + (item.mode || "")));
+          const pkt = String(item.packets_sent || "-").split(" ")[0];
+          rowsHtml.push(
+            "<tr>" +
+              '<td class="mono">' + escapeHtml(item.id ?? (i + 1)) + "</td>" +
+              '<td class="mono">' + escapeHtml(item.ts || "-") + "</td>" +
+              '<td><span class="cmd-chip" title="' + escapeHtml(cmd) + '" data-fill-cmd="' + escapeHtml(cmd) + '">' + escapeHtml(cmd) + "</span></td>" +
+              '<td class="mono">' + escapeHtml(item.mode || "-") + "</td>" +
+              "<td>" + statusBadgeHtml(item.status) + "</td>" +
+              '<td class="mono">' + escapeHtml(pkt) + "</td>" +
+              '<td class="mono">' + escapeHtml(item.completion_time || "-") + "</td>" +
+              '<td class="mono">' + escapeHtml(item.throughput || "-") + "</td>" +
+              '<td class="mono">' + escapeHtml(item.goodput || "-") + "</td>" +
+              "<td>" + integrityBadgeHtml(item.integrity) + "</td>" +
+            "</tr>"
+          );
+        }
+        el.historyBody.innerHTML = rowsHtml.join("");
+      }
+
+      async function pollState() {
+        if (state.pollInFlight) return;
+        state.pollInFlight = true;
+        try {
+          const url = "/api/state?receiver_since=" + state.receiverSince + "&sender_since=" + state.senderSince;
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+
+          el.apiConnDot.className = "dot dot-green";
+          el.apiConnText.textContent = "متصل به بک‌اند لوکال";
+
+          updateReceiverUi(data.receiver);
+          updateSenderUi(data.sender);
+          updateFilesDropdown(data.files);
+
+          if (Array.isArray(data.receiver_logs) && data.receiver_logs.length > 0) {
+            appendLogs(el.recvTerminal, el.recvLogCount, data.receiver_logs, "recvLineCount");
+            state.receiverSince = data.receiver_logs[data.receiver_logs.length - 1].id;
+          }
+
+          if (Array.isArray(data.sender_logs) && data.sender_logs.length > 0) {
+            appendLogs(el.sendTerminal, el.sendLogCount, data.sender_logs, "sendLineCount");
+            state.senderSince = data.sender_logs[data.sender_logs.length - 1].id;
+          }
+
+          if (data.last_result) {
+            updateKpis(data.last_result);
+          }
+
+          updateHistory(data.history);
+          updateCharts(data.charts);
+        } catch (err) {
+          el.apiConnDot.className = "dot dot-red";
+          el.apiConnText.textContent = "قطع ارتباط با سرور (" + (err && err.message ? err.message : "خطا") + ")";
+        } finally {
+          state.pollInFlight = false;
+        }
+      }
+
+      function syncCommandFromBuilder() {
+        const file = el.fileSelect.value || "sample.bin";
+        const mode = el.modeSelect.value || "gbn";
+        const loss = el.lossInput.value === "" ? "0" : el.lossInput.value;
+        const corrupt = el.corruptInput.value === "" ? "0" : el.corruptInput.value;
+        const delay = el.delayInput.value === "" ? "0" : el.delayInput.value;
+        const reorder = el.reorderInput.value === "" ? "0" : el.reorderInput.value;
+        el.cliInput.value = ["send", file, mode, loss, corrupt, delay, reorder].join(" ");
+      }
+
+      async function sendCommand(command) {
+        const trimmed = String(command || "").trim();
+        if (!trimmed) {
+          showToast("لطفاً یک فرمان معتبر وارد کنید.", "warn");
+          return;
+        }
+        try {
+          el.cliInput.value = trimmed;
+          await postJson("/api/sender/command", { command: trimmed });
+          showToast("فرمان ارسال شد: " + trimmed, "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در اجرای فرمان: " + err.message, "err");
+        }
+      }
+
+      // Wire builder fields
+      [el.fileSelect, el.modeSelect, el.lossInput, el.corruptInput, el.delayInput, el.reorderInput].forEach(node => {
+        node.addEventListener("input", syncCommandFromBuilder);
+        node.addEventListener("change", syncCommandFromBuilder);
+      });
+
+      el.cmdForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        sendCommand(el.cliInput.value);
+      });
+
+      // Presets & quick chart triggers
+      document.addEventListener("click", function (ev) {
+        const presetBtn = ev.target.closest("[data-cmd]");
+        if (presetBtn) {
+          sendCommand(presetBtn.getAttribute("data-cmd"));
+          return;
+        }
+        const fillChip = ev.target.closest("[data-fill-cmd]");
+        if (fillChip) {
+          el.cliInput.value = fillChip.getAttribute("data-fill-cmd");
+          el.cliInput.focus();
+          showToast("فرمان در کادر اجرا قرار گرفت.", "ok");
+        }
+      });
+
+      // Receiver & Sender process controls
+      el.btnRecvStart.addEventListener("click", async function () {
+        try {
+          await postJson("/api/receiver/start", {
+            buffer_bytes: state.receiverBufferBytes || 64000,
+            read_delay_ms: state.receiverReadDelayMs || 0
+          });
+          showToast("گیرنده با موفقیت راه‌اندازی شد.", "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در شروع گیرنده: " + err.message, "err");
+        }
+      });
+
+      el.btnRecvStop.addEventListener("click", async function () {
+        try {
+          await postJson("/api/receiver/stop", {});
+          showToast("گیرنده متوقف شد.", "warn");
+          pollState();
+        } catch (err) {
+          showToast("خطا در توقف گیرنده: " + err.message, "err");
+        }
+      });
+
+      el.btnRecvRestart.addEventListener("click", async function () {
+        try {
+          await postJson("/api/receiver/start", {
+            buffer_bytes: state.receiverBufferBytes || 64000,
+            read_delay_ms: state.receiverReadDelayMs || 0
+          });
+          showToast("گیرنده مجدداً راه‌اندازی شد.", "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در راه‌اندازی مجدد گیرنده: " + err.message, "err");
+        }
+      });
+
+      el.btnRecvSlow.addEventListener("click", async function () {
+        const cmd = state.receiverSlowMode ? "slow off" : "slow on";
+        try {
+          await postJson("/api/receiver/cmd", { command: cmd });
+          showToast("فرمان گیرنده ارسال شد: " + cmd, "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در تغییر حالت گیرنده: " + err.message, "err");
+        }
+      });
+
+      el.btnB1Demo.addEventListener("click", async function () {
+        try {
+          if (!state.receiverRunning) {
+            await postJson("/api/receiver/start", { buffer_bytes: 4096, read_delay_ms: 25 });
+          } else {
+            await postJson("/api/receiver/cmd", { command: "slow on" });
+          }
+          await sendCommand("send sample.bin gbn 0 0 10 0");
+        } catch (err) {
+          showToast("خطا در اجرای دمو B1: " + err.message, "err");
+        }
+      });
+
+      el.btnB1SlowOff.addEventListener("click", async function () {
+        try {
+          await postJson("/api/receiver/cmd", { command: "slow off" });
+          showToast("حالت کند B1 خاموش شد (slow off).", "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در اجرای slow off: " + err.message, "err");
+        }
+      });
+
+      el.btnSendRestart.addEventListener("click", async function () {
+        try {
+          await postJson("/api/sender/restart", {});
+          showToast("فرستنده مجدداً راه‌اندازی شد.", "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در راه‌اندازی مجدد فرستنده: " + err.message, "err");
+        }
+      });
+
+      el.btnClearLogs.addEventListener("click", async function () {
+        try {
+          await postJson("/api/logs/clear", { clear_history: false });
+          state.receiverSince = 0;
+          state.senderSince = 0;
+          clearTerminalDom(el.recvTerminal, el.recvLogCount, "recvLineCount", "Logs cleared.");
+          clearTerminalDom(el.sendTerminal, el.sendLogCount, "sendLineCount", "Logs cleared.");
+          showToast("لاگ‌های ترمینال پاک شدند.", "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در پاک کردن لاگ‌ها: " + err.message, "err");
+        }
+      });
+
+      el.btnClearHistory.addEventListener("click", async function () {
+        try {
+          await postJson("/api/logs/clear", { clear_history: true });
+          state.receiverSince = 0;
+          state.senderSince = 0;
+          state.lastHistorySignature = "";
+          clearTerminalDom(el.recvTerminal, el.recvLogCount, "recvLineCount", "Logs cleared.");
+          clearTerminalDom(el.sendTerminal, el.sendLogCount, "sendLineCount", "Logs cleared.");
+          updateHistory([]);
+          showToast("لاگ‌ها و تاریخچه انتقال پاک شدند.", "ok");
+          pollState();
+        } catch (err) {
+          showToast("خطا در پاک کردن تاریخچه: " + err.message, "err");
+        }
+      });
+
+      el.btnToggleRaw.addEventListener("click", function () {
+        const hidden = el.rawBlockPre.style.display === "none";
+        el.rawBlockPre.style.display = hidden ? "block" : "none";
+        el.btnToggleRaw.textContent = hidden
+          ? "پنهان کردن خروجی خام نتیجه"
+          : "نمایش خروجی خام نتیجه (Result Block)";
+      });
+
+      el.tabCwnd.addEventListener("click", function () { switchChartTab("cwnd"); });
+      el.tabCompare.addEventListener("click", function () { switchChartTab("compare"); });
+
+      // Initial poll and 400ms interval
+      pollState();
+      setInterval(pollState, POLL_INTERVAL_MS);
+    })();
+  </script>
+</body>
+</html>
