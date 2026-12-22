@@ -104,6 +104,8 @@ To control and observe the real `receiver.py` and `sender.py` processes from you
 
 Then open `http://127.0.0.1:8080` in your browser (supports optional `--host` and `--port`).
 
+![Mini-TCP Web UI](web_ui_preview.png)
+
 ---
 
 ## 4. Custom 17-Byte Header & Framing
@@ -227,7 +229,7 @@ mini-tcp-over-udp-/
 
 ## 9. Team Contributions
 
-This project was developed collaboratively in 8 incremental Git stages:
+This project was developed collaboratively by:
 
 ### محمد کریمی (Mohammad Karimi)
 - **Project Setup:** Repository layout, `requirements.txt`, `generate_sample.py`, and `mini_tcp/__init__.py` exports.
