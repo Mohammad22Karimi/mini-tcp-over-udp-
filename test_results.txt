@@ -1,0 +1,673 @@
+MINI-TCP ACCEPTANCE & BONUS TEST RESULTS
+Python: /Volumes/Univesity/University-of-Isfahan/Term-7/Network/project/mini-tcp-workspace/.venv/bin/python3
+Target: UDP 127.0.0.1:9000
+Overall: 16/16 PASSED
+
+Summary Table:
+  - STATIC   | PASS | Checked 13 files: 0 occurrences of SOCK_STREAM.
+  - T1       | PASS | Status=OK, Retransmissions=0, Integrity=MISMATCH
+  - T2       | PASS | Status=OK, Retransmissions=0, Integrity=MATCH
+  - T3       | PASS | Status=OK, rtx=52, timeouts=52, Integrity=MATCH
+  - T4       | PASS | Status=OK, rtx=76, timeouts=76, Integrity=MATCH
+  - T5       | PASS | Status=OK, rtx=167, Time=7.34s (pipelined), Integrity=MATCH
+  - T6       | PASS | Status=OK, [REORDER] & [OUT_OF_ORDER] observed, Integrity=MATCH
+  - T7       | PASS | attempt=1, Status=OK, rtx=172, FastRtx=25, Timeouts=22, Integrity=MATCH
+  - T8       | PASS | cwnd_plot.png size=205766 B (>10KB), PNG valid=True, history_check=(status=OK, fast_rtx=22, timeouts=24, states=['CONGESTION_AVOIDANCE', 'FAST_RECOVERY', 'SLOW_START'], events=['dup_ack_fr', 'fast_recovery_exit', 'fast_retransmit', 'init', 'new_ack_ca', 'new_ack_ss', 'timeout'], timeout_resets_to_1_mss=24)
+  - 0-BYTE   | PASS | Status=OK, recv_empty_test.bin bytes=0
+  - B2       | PASS | attempt=1, Status=OK, rtx=53, timeouts=53, [RETRANSMIT] Only Seq # observed=True
+  - B3       | PASS | Reno & Tahoe stats printed, tahoe_vs_reno.png size=395934 B
+  - B4       | PASS | Non-blocking transfer Status=OK, dashboard toggled cleanly
+  - T9       | PASS | 5 SYN attempts logged, Status=CONNECTION_ERROR, no crash
+  - T10      | PASS | Status=INVALID_INPUT, exit output='Bye.', returncode=0
+  - B1       | PASS | Status=OK, rwnd=0 & ZWP & resume observed, Integrity=MATCH
+
+==============================================================================
+[PASS] STATIC: grep SOCK_STREAM mini_tcp/ sender.py receiver.py
+Assertion Summary: Checked 13 files: 0 occurrences of SOCK_STREAM.
+------------------------------------------------------------------------------
+Sender Output:
+Checked 13 files: 0 occurrences of SOCK_STREAM.
+------------------------------------------------------------------------------
+Receiver Logs:
+(none)
+==============================================================================
+[PASS] T1: send sample.bin raw 0.1 0 0 0
+Assertion Summary: Status=OK, Retransmissions=0, Integrity=MISMATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #3 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #6 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #8 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #31 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #45 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #50 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #61 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #74 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #123 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #134 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #138 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #150 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #155 dropped by channel (raw UDP: no retransmission)
+... (18 intermediate log lines omitted for readability) ...
+[LOSS] Seq #383 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #404 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #429 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #447 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #451 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #453 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #467 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #475 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #485 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #506 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #507 dropped by channel (raw UDP: no retransmission)
+[LOSS] Seq #512 dropped by channel (raw UDP: no retransmission)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : raw
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 512 (Retransmissions: 0, FastRtx: 0, Timeouts: 0)
+Completion Time : 0.07 s
+Throughput      : 6929.93 KiB/s | Goodput: 6347.92 KiB/s
+Final EstRTT    : - | Final RTO: -
+Integrity       : MISMATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_sample.bin (469000 bytes - missing 43 packets).
+==============================================================================
+[PASS] T2: send sample.bin gbn 0 0 0 0
+Assertion Summary: Status=OK, Retransmissions=0, Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 512 (Retransmissions: 0, FastRtx: 0, Timeouts: 0)
+Completion Time : 0.05 s
+Throughput      : 10837.63 KiB/s | Goodput: 10837.63 KiB/s
+Final EstRTT    : 1.4 ms | Final RTO: 25.0 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T3: send sample.bin stop_and_wait 0.1 0 10 0
+Assertion Summary: Status=OK, rtx=52, timeouts=52, Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[ACK] Seq #1 confirmed
+[ACK] Seq #2 confirmed
+[ACK] Seq #3 confirmed
+[ACK] Seq #4 confirmed
+[ACK] Seq #5 confirmed
+[ACK] Seq #6 confirmed
+[ACK] Seq #7 confirmed
+[ACK] Seq #8 confirmed
+[ACK] Seq #9 confirmed
+[ACK] Seq #10 confirmed
+[ACK] Seq #11 confirmed
+[ACK] Seq #12 confirmed
+[ACK] Seq #13 confirmed
+... (591 intermediate log lines omitted for readability) ...
+[ACK] Seq #503 confirmed
+[ACK] Seq #504 confirmed
+[ACK] Seq #505 confirmed
+[LOSS] Seq #506 dropped by channel
+[TIMEOUT] Seq #506 (RTO = 29.0 ms) -> [RETRANSMIT] Seq #506
+[ACK] Seq #506 confirmed
+[ACK] Seq #507 confirmed
+[ACK] Seq #508 confirmed
+[ACK] Seq #509 confirmed
+[ACK] Seq #510 confirmed
+[ACK] Seq #511 confirmed
+[ACK] Seq #512 confirmed
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : stop_and_wait
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 564 (Retransmissions: 52, FastRtx: 0, Timeouts: 52)
+Completion Time : 14.66 s
+Throughput      : 37.58 KiB/s | Goodput: 34.12 KiB/s
+Final EstRTT    : 25.0 ms | Final RTO: 29.1 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T4: send sample.bin stop_and_wait 0 0.1 10 0
+Assertion Summary: Status=OK, rtx=76, timeouts=76, Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[ACK] Seq #1 confirmed
+[ACK] Seq #2 confirmed
+[ACK] Seq #3 confirmed
+[ACK] Seq #4 confirmed
+[CORRUPT] Seq #5 bit flipped by channel
+[TIMEOUT] Seq #5 (RTO = 48.7 ms) -> [RETRANSMIT] Seq #5
+[CORRUPT] Seq #5 bit flipped by channel
+[TIMEOUT] Seq #5 (RTO = 97.4 ms) -> [RETRANSMIT] Seq #5
+[CORRUPT] Seq #5 bit flipped by channel
+[TIMEOUT] Seq #5 (RTO = 194.9 ms) -> [RETRANSMIT] Seq #5
+[ACK] Seq #5 confirmed
+[CORRUPT] Seq #6 bit flipped by channel
+[TIMEOUT] Seq #6 (RTO = 389.7 ms) -> [RETRANSMIT] Seq #6
+... (639 intermediate log lines omitted for readability) ...
+[ACK] Seq #501 confirmed
+[ACK] Seq #502 confirmed
+[ACK] Seq #503 confirmed
+[ACK] Seq #504 confirmed
+[ACK] Seq #505 confirmed
+[ACK] Seq #506 confirmed
+[ACK] Seq #507 confirmed
+[ACK] Seq #508 confirmed
+[ACK] Seq #509 confirmed
+[ACK] Seq #510 confirmed
+[ACK] Seq #511 confirmed
+[ACK] Seq #512 confirmed
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : stop_and_wait
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 588 (Retransmissions: 76, FastRtx: 0, Timeouts: 76)
+Completion Time : 16.37 s
+Throughput      : 35.08 KiB/s | Goodput: 30.55 KiB/s
+Final EstRTT    : 25.2 ms | Final RTO: 28.0 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+[CKSUM_ERR] Seq #5 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #5 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #5 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #6 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #17 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #31 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #31 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #36 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #36 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #37 corrupted -> packet discarded.
+... (52 intermediate log lines omitted for readability) ...
+[CKSUM_ERR] Seq #432 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #436 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #438 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #443 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #454 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #462 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #462 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #463 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #466 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #480 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #490 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #496 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #496 corrupted -> packet discarded.
+[CKSUM_ERR] Seq #496 corrupted -> packet discarded.
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T5: send sample.bin gbn 0.05 0 20 0
+Assertion Summary: Status=OK, rtx=167, Time=7.34s (pipelined), Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #1 dropped by channel
+[TIMEOUT] Seq #1 -> [RETRANSMIT] Window Seq #1..#1 (cwnd reset to 1 MSS)
+[LOSS] Seq #10 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #10 -> [RETRANSMIT] Seq #10 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #10 -> [RETRANSMIT] Window Seq #10..#14 (cwnd reset to 1 MSS)
+[LOSS] Seq #42 dropped by channel
+[LOSS] Seq #48 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #42 -> [RETRANSMIT] Seq #42 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[LOSS] Seq #50 dropped by channel
+[TIMEOUT] Seq #43 -> [RETRANSMIT] Window Seq #43..#50 (cwnd reset to 1 MSS)
+[LOSS] Seq #55 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #55 -> [RETRANSMIT] Seq #55 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #55 -> [RETRANSMIT] Window Seq #55..#60 (cwnd reset to 1 MSS)
+... (52 intermediate log lines omitted for readability) ...
+[FAST_RTX] 3 dup ACKs for Seq #452 -> [RETRANSMIT] Seq #452 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #453 -> [RETRANSMIT] Window Seq #453..#458 (cwnd reset to 1 MSS)
+[LOSS] Seq #453 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #453 -> [RETRANSMIT] Seq #453 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #454 -> [RETRANSMIT] Window Seq #454..#458 (cwnd reset to 1 MSS)
+[LOSS] Seq #485 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #485 -> [RETRANSMIT] Seq #485 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[FAST_RTX] 3 dup ACKs for Seq #486 -> [RETRANSMIT] Seq #486 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #487 -> [RETRANSMIT] Window Seq #487..#493 (cwnd reset to 1 MSS)
+[LOSS] Seq #508 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #508 -> [RETRANSMIT] Seq #508 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #509 -> [RETRANSMIT] Window Seq #509..#512 (cwnd reset to 1 MSS)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 679 (Retransmissions: 167, FastRtx: 26, Timeouts: 23)
+Completion Time : 7.34 s
+Throughput      : 90.39 KiB/s | Goodput: 68.16 KiB/s
+Final EstRTT    : 48.5 ms | Final RTO: 106.0 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+[OUT_OF_ORDER] Expected Seq #10, got #11 -> discarded, resent ACK #10.
+[OUT_OF_ORDER] Expected Seq #10, got #12 -> discarded, resent ACK #10.
+[OUT_OF_ORDER] Expected Seq #10, got #13 -> discarded, resent ACK #10.
+[OUT_OF_ORDER] Expected Seq #11, got #14 -> discarded, resent ACK #11.
+[OUT_OF_ORDER] Expected Seq #42, got #43 -> discarded, resent ACK #42.
+[OUT_OF_ORDER] Expected Seq #42, got #44 -> discarded, resent ACK #42.
+[OUT_OF_ORDER] Expected Seq #42, got #45 -> discarded, resent ACK #42.
+[OUT_OF_ORDER] Expected Seq #42, got #46 -> discarded, resent ACK #42.
+[OUT_OF_ORDER] Expected Seq #42, got #47 -> discarded, resent ACK #42.
+[OUT_OF_ORDER] Expected Seq #42, got #49 -> discarded, resent ACK #42.
+... (81 intermediate log lines omitted for readability) ...
+[OUT_OF_ORDER] Expected Seq #453, got #457 -> discarded, resent ACK #453.
+[OUT_OF_ORDER] Expected Seq #453, got #458 -> discarded, resent ACK #453.
+[OUT_OF_ORDER] Expected Seq #485, got #486 -> discarded, resent ACK #485.
+[OUT_OF_ORDER] Expected Seq #485, got #487 -> discarded, resent ACK #485.
+[OUT_OF_ORDER] Expected Seq #485, got #488 -> discarded, resent ACK #485.
+[OUT_OF_ORDER] Expected Seq #485, got #489 -> discarded, resent ACK #485.
+[OUT_OF_ORDER] Expected Seq #485, got #490 -> discarded, resent ACK #485.
+[OUT_OF_ORDER] Expected Seq #486, got #491 -> discarded, resent ACK #486.
+[OUT_OF_ORDER] Expected Seq #486, got #492 -> discarded, resent ACK #486.
+[OUT_OF_ORDER] Expected Seq #486, got #493 -> discarded, resent ACK #486.
+[OUT_OF_ORDER] Expected Seq #508, got #509 -> discarded, resent ACK #508.
+[OUT_OF_ORDER] Expected Seq #508, got #510 -> discarded, resent ACK #508.
+[OUT_OF_ORDER] Expected Seq #508, got #511 -> discarded, resent ACK #508.
+[OUT_OF_ORDER] Expected Seq #508, got #512 -> discarded, resent ACK #508.
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T6: send sample.bin gbn 0 0 10 0.1
+Assertion Summary: Status=OK, [REORDER] & [OUT_OF_ORDER] observed, Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[REORDER] Seq #17 delayed behind Seq #18
+[REORDER] Seq #19 delayed behind Seq #20
+[FAST_RTX] 3 dup ACKs for Seq #17 -> [RETRANSMIT] Seq #17 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[FAST_RTX] 3 dup ACKs for Seq #18 -> [RETRANSMIT] Seq #18 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #19 -> [RETRANSMIT] Window Seq #19..#35 (cwnd reset to 1 MSS)
+[REORDER] Seq #26 delayed behind Seq #27
+[REORDER] Seq #28 delayed behind Seq #29
+[REORDER] Seq #31 delayed behind Seq #32
+[FAST_RTX] 3 dup ACKs for Seq #26 -> [RETRANSMIT] Seq #26 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[FAST_RTX] 3 dup ACKs for Seq #27 -> [RETRANSMIT] Seq #27 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #27 -> [RETRANSMIT] Window Seq #27..#35 (cwnd reset to 1 MSS)
+[REORDER] Seq #27 delayed behind Seq #27
+[REORDER] Seq #49 delayed behind Seq #50
+... (132 intermediate log lines omitted for readability) ...
+[TIMEOUT] Seq #450 -> [RETRANSMIT] Window Seq #450..#453 (cwnd reset to 1 MSS)
+[REORDER] Seq #465 delayed behind Seq #466
+[FAST_RTX] 3 dup ACKs for Seq #465 -> [RETRANSMIT] Seq #465 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #466 -> [RETRANSMIT] Window Seq #466..#469 (cwnd reset to 1 MSS)
+[REORDER] Seq #473 delayed behind Seq #474
+[FAST_RTX] 3 dup ACKs for Seq #473 -> [RETRANSMIT] Seq #473 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #474 -> [RETRANSMIT] Window Seq #474..#477 (cwnd reset to 1 MSS)
+[REORDER] Seq #482 delayed behind Seq #483
+[TIMEOUT] Seq #483 -> [RETRANSMIT] Window Seq #483..#486 (cwnd reset to 1 MSS)
+[REORDER] Seq #487 delayed behind Seq #488
+[TIMEOUT] Seq #488 -> [RETRANSMIT] Window Seq #488..#490 (cwnd reset to 1 MSS)
+[REORDER] Seq #495 delayed behind Seq #496
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 766 (Retransmissions: 254, FastRtx: 36, Timeouts: 46)
+Completion Time : 5.77 s
+Throughput      : 129.61 KiB/s | Goodput: 86.63 KiB/s
+Final EstRTT    : 22.5 ms | Final RTO: 27.7 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+[OUT_OF_ORDER] Expected Seq #17, got #18 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #20 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #21 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #22 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #23 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #24 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #25 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #26 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #27 -> discarded, resent ACK #17.
+[OUT_OF_ORDER] Expected Seq #17, got #28 -> discarded, resent ACK #17.
+... (194 intermediate log lines omitted for readability) ...
+[OUT_OF_ORDER] Expected Seq #465, got #467 -> discarded, resent ACK #465.
+[OUT_OF_ORDER] Expected Seq #465, got #468 -> discarded, resent ACK #465.
+[OUT_OF_ORDER] Expected Seq #465, got #469 -> discarded, resent ACK #465.
+[OUT_OF_ORDER] Expected Seq #473, got #474 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #475 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #476 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #474, got #477 -> discarded, resent ACK #474.
+[OUT_OF_ORDER] Expected Seq #482, got #483 -> discarded, resent ACK #482.
+[OUT_OF_ORDER] Expected Seq #482, got #484 -> discarded, resent ACK #482.
+[OUT_OF_ORDER] Expected Seq #483, got #485 -> discarded, resent ACK #483.
+[OUT_OF_ORDER] Expected Seq #483, got #486 -> discarded, resent ACK #483.
+[OUT_OF_ORDER] Expected Seq #487, got #488 -> discarded, resent ACK #487.
+[OUT_OF_ORDER] Expected Seq #487, got #489 -> discarded, resent ACK #487.
+[OUT_OF_ORDER] Expected Seq #488, got #490 -> discarded, resent ACK #488.
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T7: send sample.bin gbn 0.05 0 15 0
+Assertion Summary: attempt=1, Status=OK, rtx=172, FastRtx=25, Timeouts=22, Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #20 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #20 -> [RETRANSMIT] Seq #20 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[FAST_RTX] 3 dup ACKs for Seq #21 -> [RETRANSMIT] Seq #21 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #22 -> [RETRANSMIT] Window Seq #22..#38 (cwnd reset to 1 MSS)
+[LOSS] Seq #50 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #50 -> [RETRANSMIT] Seq #50 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #50 -> [RETRANSMIT] Window Seq #50..#58 (cwnd reset to 1 MSS)
+[LOSS] Seq #53 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #51 -> [RETRANSMIT] Seq #51 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[FAST_RTX] 3 dup ACKs for Seq #53 -> [RETRANSMIT] Seq #53 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #54 -> [RETRANSMIT] Window Seq #54..#58 (cwnd reset to 1 MSS)
+[TIMEOUT] Seq #71 -> [RETRANSMIT] Window Seq #71..#76 (cwnd reset to 1 MSS)
+[LOSS] Seq #72 dropped by channel
+... (48 intermediate log lines omitted for readability) ...
+[TIMEOUT] Seq #380 -> [RETRANSMIT] Window Seq #380..#388 (cwnd reset to 1 MSS)
+[FAST_RTX] 3 dup ACKs for Seq #381 -> [RETRANSMIT] Seq #381 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[LOSS] Seq #394 dropped by channel
+[LOSS] Seq #398 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #394 -> [RETRANSMIT] Seq #394 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #394 -> [RETRANSMIT] Window Seq #394..#398 (cwnd reset to 1 MSS)
+[LOSS] Seq #407 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #407 -> [RETRANSMIT] Seq #407 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #408 -> [RETRANSMIT] Window Seq #408..#411 (cwnd reset to 1 MSS)
+[LOSS] Seq #473 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #473 -> [RETRANSMIT] Seq #473 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #474 -> [RETRANSMIT] Window Seq #474..#483 (cwnd reset to 1 MSS)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 684 (Retransmissions: 172, FastRtx: 25, Timeouts: 22)
+Completion Time : 5.07 s
+Throughput      : 131.81 KiB/s | Goodput: 98.67 KiB/s
+Final EstRTT    : 36.1 ms | Final RTO: 37.4 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+[OUT_OF_ORDER] Expected Seq #20, got #21 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #22 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #23 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #24 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #25 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #26 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #27 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #28 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #29 -> discarded, resent ACK #20.
+[OUT_OF_ORDER] Expected Seq #20, got #30 -> discarded, resent ACK #20.
+... (91 intermediate log lines omitted for readability) ...
+[OUT_OF_ORDER] Expected Seq #407, got #408 -> discarded, resent ACK #407.
+[OUT_OF_ORDER] Expected Seq #407, got #409 -> discarded, resent ACK #407.
+[OUT_OF_ORDER] Expected Seq #407, got #410 -> discarded, resent ACK #407.
+[OUT_OF_ORDER] Expected Seq #407, got #411 -> discarded, resent ACK #407.
+[OUT_OF_ORDER] Expected Seq #473, got #474 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #475 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #476 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #477 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #478 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #479 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #480 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #481 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #482 -> discarded, resent ACK #473.
+[OUT_OF_ORDER] Expected Seq #473, got #483 -> discarded, resent ACK #473.
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T8: plot
+Assertion Summary: cwnd_plot.png size=205766 B (>10KB), PNG valid=True, history_check=(status=OK, fast_rtx=22, timeouts=24, states=['CONGESTION_AVOIDANCE', 'FAST_RECOVERY', 'SLOW_START'], events=['dup_ack_fr', 'fast_recovery_exit', 'fast_retransmit', 'init', 'new_ack_ca', 'new_ack_ss', 'timeout'], timeout_resets_to_1_mss=24)
+------------------------------------------------------------------------------
+Sender Output:
+Congestion control chart saved to cwnd_plot.png
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+(none)
+==============================================================================
+[PASS] 0-BYTE: send empty_test.bin gbn 0 0 0 0
+Assertion Summary: Status=OK, recv_empty_test.bin bytes=0
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : empty_test.bin (0 bytes)
+Packets Sent    : 0 (Retransmissions: 0, FastRtx: 0, Timeouts: 0)
+Completion Time : 0.00 s
+Throughput      : 0.00 KiB/s | Goodput: 0.00 KiB/s
+Final EstRTT    : - | Final RTO: 500.0 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_empty_test.bin (0 bytes).
+==============================================================================
+[PASS] B2: send sample.bin sr 0.05 0 20 0
+Assertion Summary: attempt=1, Status=OK, rtx=53, timeouts=53, [RETRANSMIT] Only Seq # observed=True
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #82 dropped by channel
+[TIMEOUT] Seq #82 -> [RETRANSMIT] Only Seq #82
+[LOSS] Seq #110 dropped by channel
+[TIMEOUT] Seq #101 -> [RETRANSMIT] Only Seq #101
+[TIMEOUT] Seq #102 -> [RETRANSMIT] Only Seq #102
+[TIMEOUT] Seq #103 -> [RETRANSMIT] Only Seq #103
+[TIMEOUT] Seq #104 -> [RETRANSMIT] Only Seq #104
+[TIMEOUT] Seq #105 -> [RETRANSMIT] Only Seq #105
+[TIMEOUT] Seq #106 -> [RETRANSMIT] Only Seq #106
+[TIMEOUT] Seq #107 -> [RETRANSMIT] Only Seq #107
+[TIMEOUT] Seq #108 -> [RETRANSMIT] Only Seq #108
+[TIMEOUT] Seq #109 -> [RETRANSMIT] Only Seq #109
+[LOSS] Seq #112 dropped by channel
+... (42 intermediate log lines omitted for readability) ...
+[TIMEOUT] Seq #394 -> [RETRANSMIT] Only Seq #394
+[TIMEOUT] Seq #395 -> [RETRANSMIT] Only Seq #395
+[TIMEOUT] Seq #396 -> [RETRANSMIT] Only Seq #396
+[TIMEOUT] Seq #397 -> [RETRANSMIT] Only Seq #397
+[LOSS] Seq #412 dropped by channel
+[TIMEOUT] Seq #412 -> [RETRANSMIT] Only Seq #412
+[TIMEOUT] Seq #418 -> [RETRANSMIT] Only Seq #418
+[TIMEOUT] Seq #419 -> [RETRANSMIT] Only Seq #419
+[TIMEOUT] Seq #420 -> [RETRANSMIT] Only Seq #420
+[TIMEOUT] Seq #421 -> [RETRANSMIT] Only Seq #421
+[LOSS] Seq #462 dropped by channel
+[TIMEOUT] Seq #462 -> [RETRANSMIT] Only Seq #462
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : sr
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 565 (Retransmissions: 53, FastRtx: 0, Timeouts: 53)
+Completion Time : 3.83 s
+Throughput      : 144.07 KiB/s | Goodput: 130.55 KiB/s
+Final EstRTT    : 48.0 ms | Final RTO: 55.7 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] B3: compare_cc sample.bin 0.03 20
+Assertion Summary: Reno & Tahoe stats printed, tahoe_vs_reno.png size=395934 B
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #3 dropped by channel
+[TIMEOUT] Seq #3 -> [RETRANSMIT] Window Seq #3..#5 (cwnd reset to 1 MSS)
+[LOSS] Seq #8 dropped by channel
+[TIMEOUT] Seq #8 -> [RETRANSMIT] Window Seq #8..#10 (cwnd reset to 1 MSS)
+[LOSS] Seq #44 dropped by channel
+[TIMEOUT] Seq #44 -> [RETRANSMIT] Window Seq #44..#51 (cwnd reset to 1 MSS)
+[FAST_RTX] 3 dup ACKs for Seq #44 -> [RETRANSMIT] Seq #44 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[LOSS] Seq #110 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #110 -> [RETRANSMIT] Seq #110 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[FAST_RTX] 3 dup ACKs for Seq #111 -> [RETRANSMIT] Seq #111 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+[TIMEOUT] Seq #112 -> [RETRANSMIT] Window Seq #112..#119 (cwnd reset to 1 MSS)
+[LOSS] Seq #123 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #123 -> [RETRANSMIT] Seq #123 (ssthresh=cwnd/2, cwnd=ssthresh+3)
+... (97 intermediate log lines omitted for readability) ...
+[TIMEOUT] Seq #375 -> [RETRANSMIT] Window Seq #375..#380 (cwnd reset to 1 MSS)
+[LOSS] Seq #394 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #394 -> [RETRANSMIT] Seq #394 (Tahoe: ssthresh=cwnd/2, cwnd=1 MSS)
+[TIMEOUT] Seq #395 -> [RETRANSMIT] Window Seq #395..#398 (cwnd reset to 1 MSS)
+[LOSS] Seq #406 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #406 -> [RETRANSMIT] Seq #406 (Tahoe: ssthresh=cwnd/2, cwnd=1 MSS)
+[TIMEOUT] Seq #406 -> [RETRANSMIT] Window Seq #406..#409 (cwnd reset to 1 MSS)
+[LOSS] Seq #457 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #457 -> [RETRANSMIT] Seq #457 (Tahoe: ssthresh=cwnd/2, cwnd=1 MSS)
+[TIMEOUT] Seq #458 -> [RETRANSMIT] Window Seq #458..#465 (cwnd reset to 1 MSS)
+[LOSS] Seq #463 dropped by channel
+[TIMEOUT] Seq #463 -> [RETRANSMIT] Window Seq #463..#465 (cwnd reset to 1 MSS)
+[LOSS] Seq #469 dropped by channel
+[TIMEOUT] Seq #469 -> [RETRANSMIT] Window Seq #469..#471 (cwnd reset to 1 MSS)
+[LOSS] Seq #508 dropped by channel
+[FAST_RTX] 3 dup ACKs for Seq #508 -> [RETRANSMIT] Seq #508 (Tahoe: ssthresh=cwnd/2, cwnd=1 MSS)
+[TIMEOUT] Seq #509 -> [RETRANSMIT] Window Seq #509..#512 (cwnd reset to 1 MSS)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Reno  -> Completion Time: 6.54 s | Goodput: 76.44 KiB/s
+Tahoe -> Completion Time: 7.14 s | Goodput: 70.03 KiB/s
+Comparison chart saved to tahoe_vs_reno.png
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+[OUT_OF_ORDER] Expected Seq #3, got #4 -> discarded, resent ACK #3.
+[OUT_OF_ORDER] Expected Seq #3, got #5 -> discarded, resent ACK #3.
+[OUT_OF_ORDER] Expected Seq #8, got #9 -> discarded, resent ACK #8.
+[OUT_OF_ORDER] Expected Seq #8, got #10 -> discarded, resent ACK #8.
+[OUT_OF_ORDER] Expected Seq #44, got #45 -> discarded, resent ACK #44.
+[OUT_OF_ORDER] Expected Seq #44, got #46 -> discarded, resent ACK #44.
+[OUT_OF_ORDER] Expected Seq #44, got #47 -> discarded, resent ACK #44.
+[OUT_OF_ORDER] Expected Seq #44, got #48 -> discarded, resent ACK #44.
+[OUT_OF_ORDER] Expected Seq #44, got #49 -> discarded, resent ACK #44.
+[OUT_OF_ORDER] Expected Seq #44, got #50 -> discarded, resent ACK #44.
+... (183 intermediate log lines omitted for readability) ...
+[OUT_OF_ORDER] Expected Seq #457, got #460 -> discarded, resent ACK #457.
+[OUT_OF_ORDER] Expected Seq #457, got #461 -> discarded, resent ACK #457.
+[OUT_OF_ORDER] Expected Seq #457, got #462 -> discarded, resent ACK #457.
+[OUT_OF_ORDER] Expected Seq #457, got #463 -> discarded, resent ACK #457.
+[OUT_OF_ORDER] Expected Seq #457, got #464 -> discarded, resent ACK #457.
+[OUT_OF_ORDER] Expected Seq #457, got #465 -> discarded, resent ACK #457.
+[OUT_OF_ORDER] Expected Seq #463, got #464 -> discarded, resent ACK #463.
+[OUT_OF_ORDER] Expected Seq #463, got #465 -> discarded, resent ACK #463.
+[OUT_OF_ORDER] Expected Seq #469, got #470 -> discarded, resent ACK #469.
+[OUT_OF_ORDER] Expected Seq #469, got #471 -> discarded, resent ACK #469.
+[OUT_OF_ORDER] Expected Seq #508, got #509 -> discarded, resent ACK #508.
+[OUT_OF_ORDER] Expected Seq #508, got #510 -> discarded, resent ACK #508.
+[OUT_OF_ORDER] Expected Seq #508, got #511 -> discarded, resent ACK #508.
+[OUT_OF_ORDER] Expected Seq #508, got #512 -> discarded, resent ACK #508.
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] B4: dashboard on -> send sample.bin gbn 0 0 0 0 -> dashboard off
+Assertion Summary: Non-blocking transfer Status=OK, dashboard toggled cleanly
+------------------------------------------------------------------------------
+Sender Output:
+Real-time dashboard enabled.
+Enter command: 
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 512 (Retransmissions: 0, FastRtx: 0, Timeouts: 0)
+Completion Time : 0.03 s
+Throughput      : 17407.93 KiB/s | Goodput: 17407.93 KiB/s
+Final EstRTT    : 1.5 ms | Final RTO: 25.0 ms
+Integrity       : MATCH
+Enter command: 
+Real-time dashboard disabled.
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_sample.bin (512000 bytes).
+==============================================================================
+[PASS] T9: send sample.bin gbn 0 0 0 0
+Assertion Summary: 5 SYN attempts logged, Status=CONNECTION_ERROR, no crash
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] Sending SYN (attempt 1/5)... TIMEOUT
+[CONN] Sending SYN (attempt 2/5)... TIMEOUT
+[CONN] Sending SYN (attempt 3/5)... TIMEOUT
+[CONN] Sending SYN (attempt 4/5)... TIMEOUT
+[CONN] Sending SYN (attempt 5/5)... TIMEOUT -> Aborted.
+Mode            : gbn
+Status          : CONNECTION_ERROR
+File            : sample.bin (512000 bytes)
+Packets Sent    : -
+Completion Time : -
+Throughput      : - | Goodput: -
+Final EstRTT    : - | Final RTO: -
+Integrity       : -
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+(none)
+==============================================================================
+[PASS] T10: send missing.bin gbn 0 0 0 0 ; exit
+Assertion Summary: Status=INVALID_INPUT, exit output='Bye.', returncode=0
+------------------------------------------------------------------------------
+Sender Output:
+Mode            : gbn
+Status          : INVALID_INPUT
+File            : -
+Packets Sent    : -
+Completion Time : -
+Throughput      : - | Goodput: -
+Final EstRTT    : - | Final RTO: -
+Integrity       : -
+Enter command: 
+Bye.
+------------------------------------------------------------------------------
+Receiver Logs:
+(none)
+==============================================================================
+[PASS] B1: receiver --buffer 4096 --read-delay 25 | send sample.bin gbn 0 0 10 0
+Assertion Summary: Status=OK, rwnd=0 & ZWP & resume observed, Integrity=MATCH
+------------------------------------------------------------------------------
+Sender Output:
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+[FLOW] Sending Zero Window Probe...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+[FLOW] Sending Zero Window Probe...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+... (445 intermediate log lines omitted for readability) ...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+[FLOW] Sending Zero Window Probe...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+[FLOW] Sending Zero Window Probe...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[FLOW] Receiver advertised rwnd = 0 -> pausing data transmission
+[FLOW] Sending Zero Window Probe...
+[FLOW] Receiver advertised rwnd = 4096 -> resuming transmission
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 512 (Retransmissions: 0, FastRtx: 0, Timeouts: 0)
+Completion Time : 11.29 s
+Throughput      : 44.29 KiB/s | Goodput: 44.29 KiB/s
+Final EstRTT    : 24.3 ms | Final RTO: 28.3 ms
+Integrity       : MATCH
+Enter command:
+------------------------------------------------------------------------------
+Receiver Logs:
+Saved recv_sample.bin (512000 bytes).
